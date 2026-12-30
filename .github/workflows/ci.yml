@@ -25,8 +25,8 @@ jobs:
         with:
           python-version: ${{ matrix.python-version }}
       - run: uv sync --group dev
-      - run: uv run ruff check src tests
-      - run: uv run ruff format --check src tests
+      - run: uv run ruff check src tests scripts
+      - run: uv run ruff format --check src tests scripts
       - run: uv run mypy
       - run: uv run pytest -q
 
@@ -81,7 +81,8 @@ jobs:
           # cache actually refreshes and stays locked to the engine. Docs/tests/CI are
           # not user-facing and never require a bump.
           changed=$(git diff --name-only "$BASE_SHA"...HEAD -- \
-            'src/shambu/**' 'skills/**' '.claude-plugin/**' 'commands/**' 'agents/**')
+            'src/shambu/**' 'skills/**' '.claude-plugin/**' '.codex-plugin/**' 'plugin.json' \
+            '.agents/plugins/**' 'commands/**' 'agents/**')
           if [ -z "$changed" ]; then
             echo "No user-facing changes; version bump not required."
             exit 0

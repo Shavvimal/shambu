@@ -31,6 +31,9 @@ behaviour changes.
   Claude Code still passes the text after the command to the skill.
 - Each skill says once what Codex and Antigravity call the setup skill. The update step of `setup` gives the
   plugin update commands for all three hosts.
+- CI counts a change to `plugin.json`, `.codex-plugin/` or `.agents/plugins/` as user-facing, so it needs a
+  version bump. The release workflow checks the version of both manifests and runs the sync script with
+  `--check`. `make lint`, `make format` and CI now lint `scripts/` too.
 
 ## [0.9.1] - 2026-11-02
 
