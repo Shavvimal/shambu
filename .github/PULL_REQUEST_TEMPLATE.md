@@ -10,7 +10,7 @@
 
 - [ ] `make check` passes (ruff, mypy, pytest).
 - [ ] Tests added or changed for the behaviour.
-- [ ] `__version__` in `src/shambu/__init__.py` and `version` in `.claude-plugin/plugin.json` bumped together if anything under `src/`, `skills/` or `.claude-plugin/` changed.
+- [ ] `__version__` in `src/shambu/__init__.py` and `version` in `.claude-plugin/plugin.json` and `plugin.json` bumped together if anything under `src/`, `skills/` or a plugin manifest changed, and `python3 scripts/sync_plugin_manifest.py` run.
 - [ ] `CHANGELOG.md` updated under `[Unreleased]`.
 - [ ] No printer serial, access code, IP address or personal path in the diff.
 - [ ] Printer code stays read-only (subscribe + `pushall` only).

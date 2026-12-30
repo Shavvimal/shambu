@@ -8,12 +8,14 @@ allowed-tools: Bash(shambu *), Read
 # shambu: STLs in, a checked Bambu Studio project out
 
 Produce a `.3mf` (or a sliced `.gcode.3mf`) that the user opens, checks and prints. Never design parts, never
-send a job. Request: $ARGUMENTS
+send a job.
+
+`/shambu:setup` (Claude Code) is `shambu:setup` in Codex and `setup` in Antigravity.
 
 ## Before you start (standing rules)
 
 1. Before the first shambu command of a task (before the spec is written): `shambu --version` (it must print:
-   shambu 0.9.1), then `shambu doctor --json --expect-version 0.9.1`. Exit 3 with `"shambu": {"match": false}`
+   shambu 0.10.0), then `shambu doctor --json --expect-version 0.10.0`. Exit 3 with `"shambu": {"match": false}`
    (`MISMATCH` and a `Fix:` line) means another version is on PATH. A usage error on `--expect-version` means one
    older than 0.4.0. Either way: stop, give both versions and the fix (`/shambu:setup update`). Never use
    `uv run --project`, a checkout or another binary. No `timeout` wrapper (macOS has none), no `2>/dev/null`.

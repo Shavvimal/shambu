@@ -74,7 +74,7 @@ SELF = "tests/test_public_hygiene.py"
 
 # Files that name the author on purpose (licence holder, package and plugin author). The shapes still apply to them;
 # the private terms do not, because the owner's own name is one of those terms.
-AUTHORSHIP = {"LICENSE", "pyproject.toml", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"}
+AUTHORSHIP = {"LICENSE", "pyproject.toml", "plugin.json", ".claude-plugin/plugin.json", ".claude-plugin/marketplace.json"}
 
 
 def tracked_files() -> list[str]:

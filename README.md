@@ -51,7 +51,9 @@ spec.json  ->  check  ->  build  ->  patch  ->  verify  ->  report.md (+ project
   `shambu cad` and `shambu topo` never run Studio.
 - [uv](https://docs.astral.sh/uv/) and Python 3.11 or newer (uv fetches one if needed). CI tests 3.11, 3.12 and 3.13.
 - The base install needs only `paho-mqtt`. The CAD gates and the topology map need an optional extra (below).
-- For the plugin: [Claude Code](https://code.claude.com/).
+- For the plugin: [Claude Code](https://code.claude.com/), Codex CLI or Antigravity (`agy`). The skills were written
+  and tested on real prints in Claude Code. In Codex and Antigravity the install and the skill list are checked
+  (Installation says on which versions); a full build has not been run there yet.
 - A Bambu Lab printer for the status commands (tested on an X2D, in LAN-only and in cloud mode; the printer must be
   on the same LAN). shambu needs its LAN access code once: `shambu printer login` stores a profile and the code, or
   select the printer once in Bambu Studio's Device tab so Studio stores the code, as before.
@@ -70,17 +72,46 @@ As a Claude Code plugin:
 To update later: `/plugin marketplace update shambu` (it updates the installed plugin and reloads when the panel
 closes), then `/shambu:setup update`.
 
-`/shambu:setup` installs the CLI (`uv tool install "shambu @ git+https://github.com/Shavvimal/shambu@v0.9.1"`) and runs
+`/shambu:setup` installs the CLI (`uv tool install "shambu @ git+https://github.com/Shavvimal/shambu@v0.10.0"`) and runs
 `shambu doctor`. From then on, ask Claude to "make a plate from these STLs with PETG functional settings" and the
 `/shambu` skill does the rest.
+
+As a Codex plugin (checked on Codex CLI 0.180.0 on 2026-12-30, from a checkout of this repository):
+
+```
+codex plugin marketplace add Shavvimal/shambu --ref main
+codex plugin add shambu@shambu
+```
+
+Restart Codex, pick **shambu:setup** in `/skills` or the `$` picker and run it. Setup is never started by the
+model. Three things differ from Claude Code:
+
+- Codex gives the model the name and the path of each skill, not its description. Name the skill in the request
+  (`$shambu:shambu make a plate from these STLs`), or add one line for each skill to `AGENTS.md` in the Codex home
+  that says when to use it.
+- Codex does not read `allowed-tools`. Its sandbox and approval policy decide which command runs without a prompt.
+- To update: `codex plugin marketplace upgrade shambu`, then `codex plugin add shambu@shambu`, restart Codex, and
+  run the setup skill with `update`.
+
+As an Antigravity plugin (checked on `agy` 1.5.32 on 2026-12-30):
+
+```
+agy plugin install https://github.com/Shavvimal/shambu
+```
+
+Antigravity lists the skills as `shambu`, `setup` and `designing-for-print`, with no plugin name. Run `setup`
+first. To update, run the install line again, then run `setup` with `update`. Not checked: what Antigravity does
+when a second plugin also has a skill named `setup`.
+
+In every host, `designing-for-print` also needs the ClassCAD MCP server and its skill connected in that host.
 
 CLI only:
 
 ```
-uv tool install "shambu @ git+https://github.com/Shavvimal/shambu@v0.9.1"
-shambu doctor --expect-version 0.9.1
+uv tool install "shambu @ git+https://github.com/Shavvimal/shambu@v0.10.0"
+shambu doctor --expect-version 0.10.0
 # or without installing:
-uvx --from "git+https://github.com/Shavvimal/shambu@v0.9.1" shambu doctor --expect-version 0.9.1
+uvx --from "git+https://github.com/Shavvimal/shambu@v0.10.0" shambu doctor --expect-version 0.10.0
 ```
 
 Optional extras. Each is imported only when a command needs it. Without it, that command exits 3 and prints the
@@ -94,8 +125,8 @@ install line; the rest of shambu runs as before.
 | `topo-mesh` | `topo` + scikit-image | `shambu topo solve --mesh smooth` (`--mesh auto` uses it when installed, else cell faces) |
 
 ```
-uv tool install --force 'shambu[geom] @ git+https://github.com/Shavvimal/shambu@v0.9.1'
-uv tool install --force 'shambu[geom,topo-trace,topo-mesh] @ git+https://github.com/Shavvimal/shambu@v0.9.1'   # all of them
+uv tool install --force 'shambu[geom] @ git+https://github.com/Shavvimal/shambu@v0.10.0'
+uv tool install --force 'shambu[geom,topo-trace,topo-mesh] @ git+https://github.com/Shavvimal/shambu@v0.10.0'   # all of them
 ```
 
 ## Usage
@@ -339,11 +370,16 @@ Exit codes: 0 ok, 1 a check or verification failed or a patch was refused, 2 usa
 | `src/shambu/cad/` | `shambu cad`: provenance records, solid and size checks, features and fits, clearance and sweep verdicts, revision diff, the gate report. Pure Python; Booleans and distances in `cad/geom/` (geom extra) |
 | `src/shambu/topo/` | `shambu topo`: spec, voxel grid, finite elements, density optimisation, region report, window tracing. `spec.py` and `result.py` are stdlib; the rest needs the topo extras |
 | `tests/` | Offline pytest suite with fakes for the binary, the profile tree and the MQTT transport |
-| `skills/shambu/` | The Claude Code skill and the reverse-engineering references |
+| `skills/shambu/` | The shambu skill and the reverse-engineering references |
 | `skills/setup/` | `/shambu:setup`: installs the CLI, runs `shambu doctor` |
 | `skills/designing-for-print/` | `/shambu:designing-for-print`: designs parts in ClassCAD and gates each export with `shambu cad`; references for gates, print intent, revisions and topology |
 | `docs/` | Specs and post-mortems (`docs/specs/`, `docs/errors/`) |
-| `.claude-plugin/` | Plugin manifest and single-plugin marketplace |
+| `.claude-plugin/` | Claude Code plugin manifest and single-plugin marketplace |
+| `plugin.json` | The portable plugin manifest that Codex and Antigravity read. The source for `.codex-plugin/` |
+| `.codex-plugin/` | The manifest Codex CLI reads. Generated by `scripts/sync_plugin_manifest.py`, never edited by hand |
+| `.agents/plugins/` | The Codex marketplace (this repository lists itself) |
+| `skills/*/agents/openai.yaml` | The Codex policy of each skill: only `setup` is explicit-only |
+| `scripts/` | `sync_plugin_manifest.py`: writes the Codex manifest, or checks it with `--check` |
 | `REVIEW-RUBRIC.md` | The checklist pull requests are reviewed against |
 | `DISCLAIMER.md` | Responsible use, reverse engineering, third-party licences |
 
@@ -353,14 +389,17 @@ Exit codes: 0 ok, 1 a check or verification failed or a patch was refused, 2 usa
 make install     # uv sync --group dev
 make check       # ruff, mypy, pytest
 claude plugin validate --strict .
+python3 scripts/sync_plugin_manifest.py   # after a change to plugin.json: writes .codex-plugin/plugin.json
+agy plugin validate .            # optional: how Antigravity reads the plugin (needs agy)
 claude --plugin-dir .            # try the skills from this checkout
 uv tool install --reinstall .    # development only: a snapshot that does not follow the plugin; users install the tag (/shambu:setup)
 ```
 
 Before a release, run the real-CAD loop in `data/README.md` (the folder is gitignored; copy your own STLs in).
-Bump `__version__` in `src/shambu/__init__.py` and `version` in `.claude-plugin/plugin.json` together whenever
-anything under `src/`, `skills/` or `.claude-plugin/` changes; CI enforces the bump and the release workflow tags
-`v<version>` on `main`.
+Bump `__version__` in `src/shambu/__init__.py` and `version` in `.claude-plugin/plugin.json` and `plugin.json`
+together, then run `python3 scripts/sync_plugin_manifest.py`, whenever anything under `src/`, `skills/`,
+`.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/` or `plugin.json` changes; CI enforces the bump, a test
+enforces that the four versions match, and the release workflow tags `v<version>` on `main`.
 
 ## Licence
 
