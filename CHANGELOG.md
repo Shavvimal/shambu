@@ -6,6 +6,35 @@ All notable changes to this project are documented here. The format follows
 
 ## [Unreleased]
 
+## [0.10.0] - 2026-12-30
+
+The plugin installs in Codex CLI and in Antigravity, next to Claude Code, from the same `skills/` folder. No CLI
+behaviour changes.
+
+### Added
+- `plugin.json` at the repository root: the portable plugin manifest that Codex and Antigravity read.
+  `agy plugin validate` failed before, because it found no manifest.
+- `.codex-plugin/plugin.json`, written from the root manifest by `scripts/sync_plugin_manifest.py` (`--check`
+  exits 1 when the file is missing or stale), and `.agents/plugins/marketplace.json`, the Codex marketplace.
+- `skills/*/agents/openai.yaml`: the Codex policy of each skill. `setup` is explicit-only in Codex, as it is in
+  Claude Code. The portable manifest names `setup` as the onboarding skill.
+- Tests for the four versions, the generated Codex manifest, the Codex marketplace entry, the setup policy in
+  both hosts, host-only syntax in skill text, a second `SKILL.md` below a skill folder, and the size of a skill
+  body. Antigravity loads the first 24,000 bytes of a body; the shambu skill holds about 23,960.
+- README: install and update lines for Codex and Antigravity, with the versions they were checked on.
+  `CONTRIBUTING.md`: the rules that keep one skill folder loadable in three hosts.
+
+### Changed
+- Version 0.10.0 in `src/shambu/__init__.py`, the three manifests, the three skills, the topology reference and
+  the README install lines.
+- The skills no longer use `$ARGUMENTS`, which only Claude Code replaces. The request is the user's message;
+  Claude Code still passes the text after the command to the skill.
+- Each skill says once what Codex and Antigravity call the setup skill. The update step of `setup` gives the
+  plugin update commands for all three hosts.
+- CI counts a change to `plugin.json`, `.codex-plugin/` or `.agents/plugins/` as user-facing, so it needs a
+  version bump. The release workflow checks the version of both manifests and runs the sync script with
+  `--check`. `make lint`, `make format` and CI now lint `scripts/` too.
+
 ## [0.9.1] - 2026-11-02
 
 A docs and test release: no CLI behaviour changes. The skill texts move, so the version moves with them.

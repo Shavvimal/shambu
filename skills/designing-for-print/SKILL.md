@@ -8,14 +8,20 @@ allowed-tools: Bash(shambu *), Read, Write, mcp__plugin_classcad_classcad__*
 # designing-for-print: a part is done when its export passes `shambu cad gate`
 
 A part is done when its exported file passes `shambu cad gate`, not when the script says so. The ClassCAD MCP
-builds; `shambu cad` judges the files it exports. Request: $ARGUMENTS
+builds; `shambu cad` judges the files it exports. The request is the user's message (in Claude Code, the text
+after the command).
 
 Load the classcad skill's rules for the MCP itself (sign-in, `run_script`, one bulk `docs` call, recipes,
-verification). This skill adds the print intent, the gates and revisions.
+verification). This skill adds the print intent, the gates and revisions. The ClassCAD MCP server must be connected
+in the host that runs this session; its tool names carry a prefix that differs by host.
+
+Host names: `/shambu:setup` is the name of this plugin's setup skill in Claude Code. Codex lists the same skill as `shambu:setup` (the `$`
+picker or `/skills`) and Antigravity as `setup`. Where a line below gives `/shambu:setup update`, give the user the
+form of the host that runs this session.
 
 ## Standing rules
 
-1. Before the first `shambu cad` or `shambu topo` command of a task: `shambu --version` (it must print: shambu 0.9.1). Another
+1. Before the first `shambu cad` or `shambu topo` command of a task: `shambu --version` (it must print: shambu 0.10.0). Another
    version or "command not found": stop and give the fix (`/shambu:setup update`). `clearance`, `sweep` and
    `diff --surface` need the geom extra. On exit 3 with `GeomMissing`, quote the install line from the error and
    stop that check; never run `pip install` yourself.

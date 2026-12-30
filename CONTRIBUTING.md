@@ -30,7 +30,8 @@ binary or a printer; integration tests skip unless `SHAMBU_INTEGRATION=1` and a 
 | A file integrity check | `src/shambu/integrity.py` | `references/03-3mf-format.md` section 2.9 |
 | A CAD gate or finding code | `src/shambu/cad/` (pure modules; Booleans and distances in `cad/geom/`, the geom extra) | `skills/designing-for-print/references/gates.md` |
 | A topology solver step or a `topo.*` code | `src/shambu/topo/` (`spec.py` and `result.py` stdlib; the rest behind the topo extras) | `skills/designing-for-print/references/topology.md` |
-| Skill text | `skills/shambu/SKILL.md`, `skills/setup/SKILL.md`, `skills/designing-for-print/SKILL.md` | the plugin docs |
+| Skill text | `skills/shambu/SKILL.md`, `skills/setup/SKILL.md`, `skills/designing-for-print/SKILL.md` | the plugin docs, and "Skills run in three hosts" below |
+| Plugin manifests | `.claude-plugin/` (Claude Code), `plugin.json` (Codex and Antigravity; the source), `.codex-plugin/plugin.json` (generated), `.agents/plugins/marketplace.json` (Codex), `skills/<name>/agents/openai.yaml` (Codex policy) | "Skills run in three hosts" below |
 
 Every rule the code encodes about Bambu Studio should cite the reference that proved it. A finding names its
 evidence level (`measured`, `observed`, `external`, `heuristic`; reference 08 section 12.1): only a measured finding
@@ -67,11 +68,33 @@ timings and findings table in reference 08 section 12.5.
 Read the sweep table and the Studio log of any variant that fails; the failing exit code and the G-code Studio
 leaves in the variant folder say which nozzle printed what, where. A tool that only ever met cubes is not tested.
 
+## Skills run in three hosts
+
+The same `skills/` folder loads in Claude Code, Codex and Antigravity. These rules keep it so.
+`tests/test_plugin_manifest.py` holds each one except the two marked "(review)", which a reviewer checks:
+
+- **One source for the manifests.** Edit `.claude-plugin/plugin.json` and `plugin.json`. Never edit
+  `.codex-plugin/plugin.json`: `python3 scripts/sync_plugin_manifest.py` writes it.
+- **No syntax that one host expands**, in a skill or in a reference. No `$ARGUMENTS` or `$1`, no
+  `${CLAUDE_SKILL_DIR}` or `${CLAUDE_PLUGIN_ROOT}`, no `!` command. Codex and Antigravity give the model that text as written. The request is "the user's
+  message"; a file is named by its path from the skill folder (`references/gates.md`).
+- **Name a skill for every host (review).** `/shambu:setup` is the Claude Code name. Say once in a skill what Codex
+  (`shambu:setup`) and Antigravity (`setup`) call it.
+- **No rule rests on `allowed-tools` (review).** Codex does not read it. A safety rule is in the skill body and in the CLI.
+- **A new skill gets `agents/openai.yaml`** with `allow_implicit_invocation: true`, or `false` when only the user
+  starts it (then `disable-model-invocation: true` in the frontmatter too).
+- **A skill body stays under 24,000 bytes** (the text after the frontmatter). Antigravity loads no more, and
+  `skills/shambu/SKILL.md` is close to that size: move detail to a reference before you add a paragraph.
+- **No second `SKILL.md` below a skill folder.** Codex reads each one, six folders deep, as a skill of its own, and
+  skips only a folder whose name starts with a dot.
+
 ## Pull requests
 
 - One topic per PR, squash-merged. Add or change a test for every behaviour change.
-- Bump `__version__` in `src/shambu/__init__.py` and `version` in `.claude-plugin/plugin.json` together when
-  anything under `src/`, `skills/` or `.claude-plugin/` changes (CI enforces the bump; a test enforces the match).
+- Bump `__version__` in `src/shambu/__init__.py` and `version` in `.claude-plugin/plugin.json` and `plugin.json`
+  together when anything under `src/`, `skills/`, `.claude-plugin/`, `.codex-plugin/`, `.agents/plugins/` or
+  `plugin.json` changes, then run `python3 scripts/sync_plugin_manifest.py` (CI enforces the bump; a test enforces
+  the match and the generated Codex manifest).
 - Add a line under `## [Unreleased]` in `CHANGELOG.md`.
 - Never commit a printer serial, access code, IP address or personal path. Run
   `rg -n '192\.168|access_code|/Users/'` before pushing.

@@ -1,0 +1,20 @@
+{
+  "name": "shambu",
+  "interface": {
+    "displayName": "shambu"
+  },
+  "plugins": [
+    {
+      "name": "shambu",
+      "source": {
+        "source": "local",
+        "path": "./"
+      },
+      "policy": {
+        "installation": "AVAILABLE",
+        "authentication": "ON_INSTALL"
+      },
+      "category": "Productivity"
+    }
+  ]
+}
